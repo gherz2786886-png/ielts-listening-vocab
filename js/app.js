@@ -43,7 +43,7 @@
       var raw = localStorage.getItem(key);
       if (!raw) return fallback;
       var v = JSON.parse(raw);
-      if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+      if (v && typeof v === 'object' && !Array.isArray(v)) return window.StudyData ? StudyData.observe(key, v) : v;
       throw new Error('Invalid saved data');
     } catch (e) {
       storageReadFailures[key] = true;
@@ -57,7 +57,13 @@
       notify('原有学习记录无法读取，本次未覆盖原数据。请先保留浏览器数据，再检查存储权限或记录文件。', true);
       return;
     }
-    try { localStorage.setItem(key, JSON.stringify(val)); }
+    try {
+      if (window.StudyData) {
+        var merged = StudyData.save(key, val);
+        Object.keys(val).forEach(function (field) { delete val[field]; });
+        Object.keys(merged).forEach(function (field) { Object.defineProperty(val, field, { value: merged[field], enumerable: true, writable: true, configurable: true }); });
+      } else localStorage.setItem(key, JSON.stringify(val));
+    }
     catch (e) { notify('本次学习记录未能保存，刷新或关闭页面可能丢失。请检查浏览器存储空间和权限。', true); }
   }
 
@@ -703,15 +709,16 @@
         '</div>' +
         '<div class="next-row">' +
           (s.index + 1 < s.queue.length
-            ? '<button class="btn btn-primary" type="button" data-dnext>下一题</button>'
-            : '<button class="btn btn-primary" type="button" data-dfinish>查看成绩</button>') +
+            ? '<button class="btn btn-primary" type="button" data-dnext>下一题（Enter）</button>'
+            : '<button class="btn btn-primary" type="button" data-dfinish>查看成绩（Enter）</button>') +
         '</div>';
     } else {
       bodyHtml =
         '<input class="input quiz-input" type="text" id="quizInput" ' +
-          'placeholder="听到单词后拼写，Enter 提交" autocomplete="off" autocapitalize="off">' +
+          'placeholder="听到单词后拼写，Enter 提交" aria-describedby="quizAnswerError" autocomplete="off" autocapitalize="off">' +
+        '<p class="input-error" id="quizAnswerError" role="alert" hidden>尚未填写答案，请先输入后再提交。</p>' +
         '<div class="next-row">' +
-          '<button class="btn btn-primary" type="button" data-dsubmit style="flex:1">提交</button>' +
+          '<button class="btn btn-primary" type="button" data-dsubmit style="flex:1">提交（Enter）</button>' +
         '</div>';
     }
 
@@ -728,6 +735,10 @@
 
     var qi = document.getElementById('quizInput');
     if (qi) qi.focus();
+    else if (s.result) {
+      var next = appEl.querySelector('[data-dnext], [data-dfinish]');
+      if (next) next.focus();
+    }
     // 自动播放当前题（开始/下一题时触发）
     if (!s.result || replay) {
       state.quizTimer = setTimeout(playCurrentTarget, 250);
@@ -742,7 +753,8 @@
     var input = document.getElementById('quizInput');
     var raw = input ? input.value : '';
     if (!raw.trim()) {
-      if (input) input.focus();
+      document.getElementById('quizAnswerError').hidden = false;
+      if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
       return;
     }
     var res = Dictation.check(raw, item.target);
@@ -1172,16 +1184,32 @@
     if (t) { state.showMastered = !state.showMastered; renderWrong(); return; }
   });
 
-  appEl.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('quiz-input')) {
-      e.preventDefault();
-      submitAnswer();
+  appEl.addEventListener('input', function (e) {
+    if (e.target.id === 'quizInput' && e.target.value.trim()) {
+      document.getElementById('quizAnswerError').hidden = true;
+      e.target.removeAttribute('aria-invalid');
     }
+  });
+  document.addEventListener('keydown', function (e) {
+    var s = state.dSession;
+    if (appEl.dataset.library !== 'scene' || state.route !== 'dictation' || !s || s.finished ||
+        e.key !== 'Enter' || e.defaultPrevented || document.querySelector('dialog[open]') || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    if (e.target !== document.body && !e.target.matches('#quizInput, [data-dsubmit], [data-dnext], [data-dfinish]')) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (s.result) nextQuestion();
+    else submitAnswer();
   });
 
   /* ---------------- 启动 ---------------- */
 
   updateBadge();
+  if (window.StudyData) StudyData.subscribe(function () {
+    store.wrong = loadJSON(LS.WRONG, {}); store.mastered = loadJSON(LS.MASTERED, {}); store.learned = loadJSON(LS.LEARNED, {});
+    if (appEl.dataset.library !== 'scene') return;
+    updateBadge();
+    if (state.route === 'wrong') renderWrong();
+  });
   window.addEventListener('hashchange', router);
   router();
 
