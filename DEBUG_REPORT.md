@@ -1,5 +1,9 @@
 # Website reliability review — 2026-10-19
 
+## 2026-12-13 keyboard and cross-device study records
+
+The existing Enter handler submitted only from the input; after grading, focus and keyboard progression were not handled. Empty submissions silently returned. Add guarded Enter progression, focus the next action, and show an inline unfilled warning without scoring an attempt. Add optional cloud/backup merge for records that previously existed only in one browser. Whole-map persistence from stale pages is replaced with changed-entry writes, and activated synchronization uses append-only events. Database setup is delivered for review, not executed against a real project. Validation, known historical-count limits and rollback: [STUDY_SYNC_REVIEW.md](STUDY_SYNC_REVIEW.md).
+
 ## 2026-10-23 feedback correction
 
 Reproduced: `although → 1 August` was explained as unrelated character substitutions; `hot drinks → cold drinks` hid the word substitution; historical Jijing entries retained that misleading presentation. Preserve letter-level feedback for small errors and introduce a separate word-aware presentation layer without changing the acceptance engine. Add original-input red marks, omission markers, possible pronunciation-confusion hints, and contrast playback. Historical entries are rendered without rewriting their original records. Detailed validation, data provenance and rollback: [FEEDBACK_REVIEW.md](FEEDBACK_REVIEW.md).

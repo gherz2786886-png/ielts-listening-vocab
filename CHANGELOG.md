@@ -1,5 +1,13 @@
 # Change log
 
+## 2026-12-13 — Continuous Enter workflow and optional private study sync
+
+- Support Enter to submit and a new press to advance in both libraries; show inline warnings for blank answers without scoring, and guard IME composition, repeats, modifiers and open dialogs.
+- Add study-only backup export, preview/merge import and an opt-in email-OTP cloud connection. Unconfigured installations remain local and make no cloud requests.
+- Merge historical records conservatively and journal new changes with unique event IDs, preventing repeated imports/uploads from inflating counts. Keep device settings and credentials out of study exports.
+- Add reviewed Supabase setup SQL with per-user RLS, authenticated append-only RPC, serialized revisions, bounded batches and conflict rollback. No real project or account was created or configured.
+- Retain legacy storage keys, protect unrelated records from stale-tab setting writes, and preserve active answer input during incoming merges. See STUDY_SYNC_REVIEW.md and cloud/SETUP.md for evidence and rollback.
+
 ## 2026-10-23 — Layer spelling correction and word-confusion feedback
 
 - Preserve fine-grained letter correction for small spelling mistakes; align phrases by words before explaining differences.

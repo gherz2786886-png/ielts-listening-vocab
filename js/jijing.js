@@ -16,6 +16,7 @@
       saved = parsed;
     }
   } catch (error) { unreadable = true; }
+  if (global.StudyData && !unreadable) global.StudyData.observe(KEY, saved);
   var state = {
     day: saved.settings.day || 28,
     accent: saved.settings.accent === 'us' ? 'us' : 'uk',
@@ -40,7 +41,10 @@
   function persist() {
     if (unreadable) { message('原有机经记录无法读取，本次未覆盖原数据。'); return; }
     saved.settings = { day: state.day, accent: state.accent, order: state.order };
-    try { localStorage.setItem(KEY, JSON.stringify(saved)); }
+    try {
+      if (global.StudyData) saved = global.StudyData.save(KEY, saved);
+      else localStorage.setItem(KEY, JSON.stringify(saved));
+    }
     catch (error) { message('机经学习记录未能保存，刷新或关闭页面可能丢失。'); }
   }
   function currentDay() { return collections.filter(function (day) { return String(day.day) === String(state.day); })[0]; }
@@ -160,7 +164,11 @@
     if (!session || session.finished || session.result) return;
     var input = document.getElementById('jAnswer');
     var value = input ? input.value : session.input;
-    if (!value.trim()) { if (input) input.focus(); return; }
+    if (!value.trim()) {
+      document.getElementById('jAnswerError').hidden = false;
+      if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+      return;
+    }
     if (value.length > 128) { message('每项答案最多输入 128 个字符。'); return; }
     global.VocabAudio.stop();
     var item = items[session.ids[session.index]];
@@ -206,13 +214,23 @@
       (result ? '<div class="result-box ' + (result.accepted ? 'ok' : 'bad') + '">' +
         global.DictationFeedback.render(session.input, item.answer, result, { kind: spoken(item).kind }) +
         '<p>实际读法：' + esc(spoken(item).text) + '</p></div><button class="btn btn-primary" data-jnext>' +
-        (session.index + 1 < session.ids.length ? '下一项' : '查看成绩') + '</button>' :
+        (session.index + 1 < session.ids.length ? '下一项（Enter）' : '查看成绩（Enter）') + '</button>' :
         '<label class="j-answer-label" for="jAnswer">写下听到的词、短语或数字</label>' +
         '<input class="input j-answer" id="jAnswer" maxlength="128" value="' + esc(session.input) +
-        '" autocomplete="off" autocapitalize="off" spellcheck="false">' +
-        '<button class="btn btn-primary j-submit" data-jsubmit>提交答案</button>') + '</div>';
+        '" aria-describedby="jAnswerError" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+        '<p class="input-error" id="jAnswerError" role="alert" hidden>尚未填写答案，请先输入后再提交。</p>' +
+        '<button class="btn btn-primary j-submit" data-jsubmit>提交答案（Enter）</button>') + '</div>';
     var input = document.getElementById('jAnswer');
     if (input) input.focus();
+    else if (result) app.querySelector('[data-jnext]').focus();
+  }
+  function nextQuestion() {
+    var session = state.session;
+    if (!session || !session.result || session.finished) return;
+    global.VocabAudio.stop(); session.index++; session.input = ''; session.result = null;
+    session.finished = session.index >= session.ids.length;
+    render('dictation');
+    if (!session.finished) play(items[session.ids[session.index]]);
   }
   function renderWrong() {
     var ids = wrongIds();
@@ -278,13 +296,7 @@
       return;
     }
     if (event.target.closest('[data-jnext]')) {
-      var session = state.session;
-      if (!session || !session.result) return;
-      global.VocabAudio.stop(); session.index++; session.input = ''; session.result = null;
-      session.finished = session.index >= session.ids.length;
-      render('dictation');
-      if (!session.finished) play(items[session.ids[session.index]]);
-      return;
+      nextQuestion(); return;
     }
     if (event.target.closest('[data-jend]')) {
       if (state.session) state.session.finished = true;
@@ -326,10 +338,22 @@
     persist(); render(state.view);
   });
   app.addEventListener('input', function (event) {
-    if (event.target.id === 'jAnswer' && state.session) state.session.input = event.target.value;
+    if (event.target.id === 'jAnswer' && state.session) {
+      state.session.input = event.target.value;
+      if (event.target.value.trim()) {
+        document.getElementById('jAnswerError').hidden = true;
+        event.target.removeAttribute('aria-invalid');
+      }
+    }
   });
-  app.addEventListener('keydown', function (event) {
-    if (event.target.id === 'jAnswer' && event.key === 'Enter' && !event.isComposing) { event.preventDefault(); submit(); }
+  document.addEventListener('keydown', function (event) {
+    if (app.dataset.library !== 'jijing' || state.view !== 'dictation' || !state.session || state.session.finished ||
+        event.key !== 'Enter' || event.defaultPrevented || document.querySelector('dialog[open]') || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    if (event.target !== document.body && !event.target.matches('#jAnswer, [data-jsubmit], [data-jnext]')) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (state.session.result) nextQuestion();
+    else submit();
   });
   document.addEventListener('vocab-audio-state', function (event) {
     if (app.dataset.library !== 'jijing') return;
@@ -351,4 +375,13 @@
     if (status) status.textContent = '发音未能播放，请点击重听，或检查声音与网络。';
   });
   global.JijingApp = { render: render };
+  if (global.StudyData) global.StudyData.subscribe(function () {
+    if (unreadable) return;
+    try {
+      var latest = JSON.parse(localStorage.getItem(KEY) || '{"settings":{},"records":{}}');
+      if (!latest || !latest.records || Array.isArray(latest.records) || typeof latest.records !== 'object') throw new Error('Invalid study records');
+      saved = latest; global.StudyData.observe(KEY, saved);
+      if (app.dataset.library === 'jijing') { updateBadge(); if (state.view === 'wrong') render('wrong'); }
+    } catch (error) { message('学习记录暂时无法更新，请先导出备份。'); }
+  });
 })(window);

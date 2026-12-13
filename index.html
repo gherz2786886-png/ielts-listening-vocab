@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>雅思听力 · 场景词 / 机经词</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E7C7B'/%3E%3Ctext x='32' y='43' font-size='30' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E词%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261023-word-feedback-1">
+<link rel="stylesheet" href="css/style.css?v=20261213-study-sync-1">
 </head>
 <body>
 <header class="appbar">
@@ -26,19 +26,38 @@
   </div>
 </header>
 
+<div class="sync-strip"><span id="studySyncStatus" role="status">仅本机保存 · 云端未配置</span><button class="btn btn-sm" id="studySyncOpen" type="button">错题同步 / 备份</button></div>
+<dialog class="sync-dialog" id="studySyncDialog" aria-labelledby="syncTitle">
+  <div class="sync-dialog-head"><h2 id="syncTitle">错题同步与备份</h2><button class="btn btn-sm" type="button" id="syncClose">关闭</button></div>
+  <p id="syncAccount">各设备使用同一邮箱登录后，才能自动合并错题。</p>
+  <p id="syncMessage" role="status" aria-live="polite">云端未连接时，学习记录仍只保存在本机。也可先导出其他设备备份，在此合并。</p>
+  <div class="sync-actions"><button class="btn" id="syncExport" type="button">导出错题备份</button><label class="btn sync-file-label">选择备份合并<input id="syncImportFile" type="file" accept="application/json,.json"></label><button class="btn btn-primary" id="syncConfirmImport" type="button" hidden>确认合并备份</button></div>
+  <details class="sync-config"><summary>连接私人云库</summary><p>云库尚未配置时不会自动上传。请由网站维护者完成初始化，再填写公开连接信息。</p>
+    <label>项目地址<input class="input" id="syncUrl" type="url" placeholder="https://项目编号.supabase.co" autocomplete="off"></label>
+    <label>公开发布密钥<input class="input" id="syncKey" type="text" placeholder="sb_publishable_… 或 anon 公钥" autocomplete="off" spellcheck="false"></label>
+    <button class="btn" id="syncSaveConfig" type="button">保存云库连接</button>
+  </details>
+  <div class="sync-login"><label>登录邮箱<input class="input" id="syncEmail" type="email" autocomplete="email"></label><button class="btn" id="syncSendCode" type="button">发送验证码</button>
+    <label>邮件验证码<input class="input" id="syncCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button class="btn btn-primary" id="syncLogin" type="button">登录并合并本机错题</button></div>
+  <div class="sync-actions"><button class="btn btn-primary" id="syncNow" type="button" disabled>立即同步</button><button class="btn" id="syncLogout" type="button" hidden>退出当前设备登录</button></div>
+  <p class="result-meta">旧记录次数保守取较大值，新答题去重累计。切换账号请使用独立浏览器，避免混入他人错题。退出登录不会删除本机记录。</p>
+</dialog>
+
 <div id="appNotice" class="app-notice" role="status" aria-live="polite" hidden></div>
 <main id="app" class="app"></main>
 
-<script src="data/vocab.js?v=20261023-word-feedback-1"></script>
-<script src="js/audio.js?v=20261023-word-feedback-1"></script>
-<script src="js/dictation.js?v=20261023-word-feedback-1"></script>
-<script src="js/dictation-feedback.js?v=20261023-word-feedback-1"></script>
-<script src="data/jijing.js?v=20261023-word-feedback-1"></script>
-<script src="js/jijing-speech.js?v=20261023-word-feedback-1"></script>
-<script src="data/jijing-recordings.js?v=20261023-word-feedback-1"></script>
-<script src="js/jijing.js?v=20261023-word-feedback-1"></script>
-<script src="data/page-recordings.js?v=20261023-word-feedback-1"></script>
-<script src="js/page-recording.js?v=20261023-word-feedback-1"></script>
-<script src="js/app.js?v=20261023-word-feedback-1"></script>
+<script src="data/vocab.js?v=20261213-study-sync-1"></script>
+<script src="js/audio.js?v=20261213-study-sync-1"></script>
+<script src="js/dictation.js?v=20261213-study-sync-1"></script>
+<script src="js/dictation-feedback.js?v=20261213-study-sync-1"></script>
+<script src="js/study-data.js?v=20261213-study-sync-1"></script>
+<script src="data/jijing.js?v=20261213-study-sync-1"></script>
+<script src="js/jijing-speech.js?v=20261213-study-sync-1"></script>
+<script src="data/jijing-recordings.js?v=20261213-study-sync-1"></script>
+<script src="js/jijing.js?v=20261213-study-sync-1"></script>
+<script src="data/page-recordings.js?v=20261213-study-sync-1"></script>
+<script src="js/page-recording.js?v=20261213-study-sync-1"></script>
+<script src="js/app.js?v=20261213-study-sync-1"></script>
+<script src="js/study-sync.js?v=20261213-study-sync-1"></script>
 </body>
 </html>
